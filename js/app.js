@@ -360,6 +360,21 @@ export function parseParamsFromURL(searchString, defaultParams = APP_DEFAULT_PAR
     }
   }
 
+  // Backward-compatibility fallbacks for legacy screw-hole query params
+  if (!searchParams.has('screwDepth') && searchParams.has('holeDepthRatio')) {
+    const legacyDepth = parseFloat(searchParams.get('holeDepthRatio'));
+    if (Number.isFinite(legacyDepth)) {
+      next.mountHoleDepthRatio = THREE.MathUtils.clamp(legacyDepth, 0.25, 1.0);
+    }
+  }
+  if (!searchParams.has('screwOffset') && searchParams.has('tolerance')) {
+    const legacyTolMm = parseFloat(searchParams.get('tolerance'));
+    if (Number.isFinite(legacyTolMm) && next.screwMajorDia > 0) {
+      const pct = (legacyTolMm / next.screwMajorDia) * 100;
+      next.mountHoleOffset = THREE.MathUtils.clamp(Number(pct.toFixed(2)), -10, 25);
+    }
+  }
+
   if (next.fillMode === 'engraved') {
     next.baseplateEnabled = true;
   } else if (!next.baseplateEnabled) {
@@ -435,7 +450,7 @@ export function disposeObject3D(root) {
   ];
 
   root.traverse(child => {
-    if (child.geometry) geometries.add(child.geometry);
+    if (child.geometry && !child.isSprite) geometries.add(child.geometry);
     if (child.material) {
       const matList = Array.isArray(child.material) ? child.material : [child.material];
       matList.forEach(mat => {
@@ -1195,8 +1210,11 @@ if (typeof document !== 'undefined') (function () {
     controls.minDistance = 10;
     controls.maxDistance = 2000;
     if (typeof controls.listenToKeyEvents === 'function') {
-      controls.listenToKeyEvents(window);
+      controls.listenToKeyEvents(renderer.domElement);
     }
+    canvas.addEventListener('pointerdown', () => {
+      canvas.focus({ preventScroll: true });
+    });
     controls.addEventListener('change', () => {
       updateCameraOrientationHUD();
       requestRender();
@@ -1398,11 +1416,13 @@ if (typeof document !== 'undefined') (function () {
     const btnCancelLoad = document.getElementById('btn-cancel-font-load');
     if (btnCancelLoad) {
       btnCancelLoad.addEventListener('click', () => {
+        activeFontRequestId++;
         if (activeFontAbortController) {
           const abortErr = typeof DOMException !== 'undefined'
             ? new DOMException('Cancelled by user', 'AbortError')
             : Object.assign(new Error('Cancelled by user'), { name: 'AbortError' });
           activeFontAbortController.abort(abortErr);
+          activeFontAbortController = null;
         }
         hideLoader();
         setStatus('Import cancelled', 'warn');
@@ -2321,7 +2341,11 @@ if (typeof document !== 'undefined') (function () {
     const controller = new AbortController();
     activeFontAbortController = controller;
     const requestId = ++activeFontRequestId;
-    const timeoutId = setTimeout(() => controller.abort(new Error('Request timed out after 20s')), 20000);
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new Error('Request timed out after 20s'));
+    }, 20000);
 
     const { displayName, normalizedUrl, targetUrls } = parsed;
     showLoader(`Fetching ${displayName}...`);
@@ -2354,6 +2378,8 @@ if (typeof document !== 'undefined') (function () {
             continue;
           }
           const buf = await res.arrayBuffer();
+          if (timedOut) throw new Error('Request timed out after 20s');
+          if (requestId !== activeFontRequestId || controller.signal.aborted) return;
           const detected = detectPackageMagic(buf);
           if (detected) {
             arrayBuffer = buf;
@@ -2373,12 +2399,15 @@ if (typeof document !== 'undefined') (function () {
               : 'Downloaded payload did not match TTF, OTF, WOFF, or ZIP font headers.'
           );
         } catch (err) {
-          if (err && err.name === 'AbortError') throw err;
+          if (controller.signal.aborted || err?.name === 'AbortError') {
+            throw timedOut ? new Error('Request timed out after 20s') : err;
+          }
           lastError = err;
         }
       }
 
-      if (requestId !== activeFontRequestId) return;
+      if (timedOut) throw new Error('Request timed out after 20s');
+      if (requestId !== activeFontRequestId || controller.signal.aborted) return;
 
       if (!arrayBuffer || !pkgKind) {
         throw lastError || new Error('Cloudflare Worker proxy could not retrieve font package.');
@@ -2414,7 +2443,8 @@ if (typeof document !== 'undefined') (function () {
         }
       }
 
-      if (requestId !== activeFontRequestId) return;
+      if (timedOut) throw new Error('Request timed out after 20s');
+      if (requestId !== activeFontRequestId || controller.signal.aborted) return;
 
       parsedFont = nextFont;
       parsedFontId++;
@@ -2439,12 +2469,14 @@ if (typeof document !== 'undefined') (function () {
       setStatus(`Imported: ${displayName}`, 'ok');
       update3DMesh({ autoFit });
     } catch (err) {
-      if (requestId !== activeFontRequestId || err?.name === 'AbortError') return;
+      if (!timedOut && (requestId !== activeFontRequestId || controller.signal.aborted || err?.name === 'AbortError')) return;
+      if (requestId !== activeFontRequestId) return;
+      const errorMsg = timedOut ? 'Request timed out after 20s' : (err?.message || String(err));
       console.error('daFont import error via Worker API:', err);
       hideLoader();
       setStatus('Import failed', 'error');
-      showToast(`Could not import "${displayName}": ${err.message}`, 'error', 6500);
-      updateEmptyStateOverlay(`Could not import "${displayName}": ${err.message}`);
+      showToast(`Could not import "${displayName}": ${errorMsg}`, 'error', 6500);
+      updateEmptyStateOverlay(`Could not import "${displayName}": ${errorMsg}`);
     } finally {
       clearTimeout(timeoutId);
       if (activeFontAbortController === controller) {

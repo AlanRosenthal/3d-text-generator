@@ -352,6 +352,10 @@ body {
   outline: none;
 }
 
+#webgl-canvas:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* HUD Overlays */
 .viewport-hud-top-left {
   position: absolute;

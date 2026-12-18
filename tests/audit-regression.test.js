@@ -206,6 +206,11 @@ test('Worker API: SSRF redirect validation uses redirect:manual and blocks disal
       const res = await worker.fetch(new Request('https://worker.dev/?url=https://dl.dafont.com/dl/?f=akira'));
       assert.strictEqual(seenInit?.redirect, 'manual', 'Must force redirect: manual');
       assert.ok(seenInit?.signal instanceof AbortSignal, 'Must supply AbortSignal');
+      assert.deepStrictEqual(seenInit?.cf?.cacheTtlByStatus, {
+        '200-299': 86400,
+        '300-399': 0,
+        '400-599': 0
+      }, 'Must cache only 2xx responses and skip caching redirects/errors');
       assert.strictEqual(res.status, 502, `Blocked SSRF redirect to ${loc}`);
       assert.strictEqual(fetchedUrls.length, 1, `Never followed blocked redirect ${loc}`);
       assert.strictEqual(res.headers.get('X-Content-Type-Options'), 'nosniff');
@@ -271,6 +276,7 @@ test('Worker API: SSRF redirect validation uses redirect:manual and blocks disal
 
 test('Worker API: Enforces Content-Length and streaming body response size caps (413)', async () => {
   const origFetch = globalThis.fetch;
+  assert.strictEqual(MAX_RESPONSE_BYTES, 10 * 1024 * 1024, 'MAX_RESPONSE_BYTES capped at 10 MiB');
 
   try {
     // 1. Oversized Content-Length header rejected immediately without reading body
@@ -296,7 +302,7 @@ test('Worker API: Enforces Content-Length and streaming body response size caps 
     // 2. Chunked stream without Content-Length exceeding MAX_RESPONSE_BYTES is cancelled mid-stream
     let chunkedCancelled = false;
     let chunkCount = 0;
-    const chunkSize = 5 * 1024 * 1024; // 5 MiB chunks -> 6th chunk pushes past 25 MiB
+    const chunkSize = 5 * 1024 * 1024; // 5 MiB chunks -> 3rd chunk pushes past 10 MiB
     const chunkedStream = new ReadableStream({
       pull(controller) {
         chunkCount++;
@@ -315,7 +321,34 @@ test('Worker API: Enforces Content-Length and streaming body response size caps 
     const streamCapRes = await worker.fetch(new Request('https://worker.dev/?url=https://dl.dafont.com/dl/?f=stream'));
     assert.strictEqual(streamCapRes.status, 413);
     assert.strictEqual(chunkedCancelled, true);
-    assert.ok(chunkCount <= 7, `Stopped reading early at chunk ${chunkCount}`);
+    assert.ok(chunkCount <= 4, `Stopped reading early at chunk ${chunkCount}`);
+
+    // 3. Valid Content-Length streaming body uses single pre-allocated buffer and preserves exact bytes
+    const partA = new Uint8Array(128).fill(0x11);
+    const partB = new Uint8Array(128).fill(0x22);
+    const totalExpected = partA.byteLength + partB.byteLength;
+    let partIdx = 0;
+    const exactStream = new ReadableStream({
+      pull(controller) {
+        if (partIdx === 0) controller.enqueue(partA);
+        else if (partIdx === 1) controller.enqueue(partB);
+        else controller.close();
+        partIdx++;
+      }
+    });
+    globalThis.fetch = async () => new Response(exactStream, {
+      status: 200,
+      headers: { 'Content-Length': String(totalExpected) }
+    });
+
+    const exactRes = await worker.fetch(new Request('https://worker.dev/?url=https://dl.dafont.com/dl/?f=exact'));
+    assert.strictEqual(exactRes.status, 200);
+    const exactBytes = new Uint8Array(await exactRes.arrayBuffer());
+    assert.strictEqual(exactBytes.byteLength, totalExpected);
+    assert.strictEqual(exactBytes[0], 0x11);
+    assert.strictEqual(exactBytes[127], 0x11);
+    assert.strictEqual(exactBytes[128], 0x22);
+    assert.strictEqual(exactBytes[255], 0x22);
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -816,31 +849,45 @@ test('parseParamsFromURL & buildShareableURL: Clamping, enum/color/URL validatio
   assert.strictEqual(roundTrip.params.dafontUrl, 'https://www.dafont.com/midstar.font');
 });
 
-test('disposeObject3D: Disposes unique geometries, materials (single & array), and textures once', () => {
+test('disposeObject3D: Disposes unique geometries, materials (single & array), and textures once while preserving shared Sprite geometry', () => {
   let geomDisposes = 0;
+  let spriteGeomDisposes = 0;
   let matDisposes = 0;
   let texDisposes = 0;
 
   const sharedTex = { dispose: () => { texDisposes++; } };
+  const spriteTex = { dispose: () => { texDisposes++; } };
   const sharedGeom = new THREE.BoxGeometry(2, 2, 2);
   sharedGeom.dispose = () => { geomDisposes++; };
   const mat1 = new THREE.MeshStandardMaterial({ map: sharedTex, roughnessMap: sharedTex });
   mat1.dispose = () => { matDisposes++; };
   const mat2 = new THREE.MeshStandardMaterial({ normalMap: sharedTex });
   mat2.dispose = () => { matDisposes++; };
+  const spriteMat = new THREE.SpriteMaterial({ map: spriteTex });
+  spriteMat.dispose = () => { matDisposes++; };
+
+  const sprite = new THREE.Sprite(spriteMat);
+  const origSpriteGeomDispose = sprite.geometry.dispose;
+  sprite.geometry.dispose = () => { spriteGeomDisposes++; };
 
   const root = new THREE.Group();
   const childGroup = new THREE.Group();
   childGroup.add(new THREE.Mesh(sharedGeom, mat1));
   childGroup.add(new THREE.Mesh(sharedGeom, [mat1, mat2]));
+  childGroup.add(sprite);
   root.add(childGroup);
 
-  disposeObject3D(null);
-  disposeObject3D(root);
+  try {
+    disposeObject3D(null);
+    disposeObject3D(root);
+  } finally {
+    sprite.geometry.dispose = origSpriteGeomDispose;
+  }
 
-  assert.strictEqual(geomDisposes, 1, 'Shared geometry disposed exactly once');
-  assert.strictEqual(matDisposes, 2, 'Each unique material disposed exactly once');
-  assert.strictEqual(texDisposes, 1, 'Shared texture disposed exactly once');
+  assert.strictEqual(geomDisposes, 1, 'Shared mesh geometry disposed exactly once');
+  assert.strictEqual(spriteGeomDisposes, 0, 'Shared static Sprite geometry must not be disposed');
+  assert.strictEqual(matDisposes, 3, 'Each unique material (including SpriteMaterial) disposed exactly once');
+  assert.strictEqual(texDisposes, 2, 'Each unique texture (including Sprite texture) disposed exactly once');
 });
 
 test('buildCarvedBaseplateShapes: Carves shapes, preserves nested islands, and handles edge cases', () => {

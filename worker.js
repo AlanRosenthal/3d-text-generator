@@ -4,7 +4,7 @@
  * strict SSRF protection, method enforcement, response size limits, and timeouts.
  */
 
-export const MAX_RESPONSE_BYTES = 25 * 1024 * 1024; // 25 MiB
+export const MAX_RESPONSE_BYTES = 10 * 1024 * 1024; // 10 MiB
 export const MIN_RESPONSE_BYTES = 101;
 export const FETCH_TIMEOUT_MS = 15000;
 export const MAX_REDIRECTS = 5;
@@ -85,11 +85,12 @@ export function validateTargetUrl(rawUrl) {
 }
 
 async function readResponseBodyWithLimit(response, maxBytes) {
+  let declaredLength = null;
   const contentLengthHeader = response.headers?.get?.('content-length');
   if (contentLengthHeader !== null && contentLengthHeader !== undefined && contentLengthHeader !== '') {
     const trimmedLen = contentLengthHeader.trim();
     if (/^\d+$/.test(trimmedLen)) {
-      const declaredLength = Number(trimmedLen);
+      declaredLength = Number(trimmedLen);
       if (declaredLength > maxBytes) {
         await response.body?.cancel?.().catch(() => {});
         return { tooLarge: true, buffer: null };
@@ -99,7 +100,10 @@ async function readResponseBodyWithLimit(response, maxBytes) {
 
   if (response.body && typeof response.body.getReader === 'function') {
     const reader = response.body.getReader();
-    const chunks = [];
+    let singleBuffer = (declaredLength !== null && declaredLength > 0)
+      ? new Uint8Array(declaredLength)
+      : null;
+    let chunks = singleBuffer ? null : [];
     let totalBytes = 0;
 
     try {
@@ -108,18 +112,38 @@ async function readResponseBodyWithLimit(response, maxBytes) {
         if (done) break;
         if (!value || value.byteLength === 0) continue;
 
-        totalBytes += value.byteLength;
-        if (totalBytes > maxBytes) {
+        const nextTotal = totalBytes + value.byteLength;
+        if (nextTotal > maxBytes) {
           await reader.cancel().catch(() => {});
           return { tooLarge: true, buffer: null };
         }
         const bytes = value instanceof Uint8Array
           ? value
           : new Uint8Array(value.buffer || value, value.byteOffset || 0, value.byteLength);
-        chunks.push(bytes);
+
+        if (singleBuffer) {
+          if (nextTotal <= singleBuffer.byteLength) {
+            singleBuffer.set(bytes, totalBytes);
+          } else {
+            // Actual payload exceeded declared Content-Length (still <= maxBytes); spill safely to chunk list
+            chunks = totalBytes > 0 ? [singleBuffer.subarray(0, totalBytes), bytes] : [bytes];
+            singleBuffer = null;
+          }
+        } else {
+          chunks.push(bytes);
+        }
+        totalBytes = nextTotal;
       }
     } finally {
       reader.releaseLock?.();
+    }
+
+    if (singleBuffer) {
+      if (totalBytes === singleBuffer.byteLength) {
+        return { tooLarge: false, buffer: singleBuffer.buffer };
+      }
+      const trimmed = singleBuffer.slice(0, totalBytes);
+      return { tooLarge: false, buffer: trimmed.buffer };
     }
 
     const combined = new Uint8Array(totalBytes);
@@ -189,7 +213,11 @@ export default {
           method: 'GET',
           cf: {
             cacheEverything: true,
-            cacheTtl: 86400
+            cacheTtlByStatus: {
+              '200-299': 86400,
+              '300-399': 0,
+              '400-599': 0
+            }
           },
           redirect: 'manual',
           signal: controller.signal,

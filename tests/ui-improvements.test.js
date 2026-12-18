@@ -605,6 +605,26 @@ test('Screw hole helpers: Standards (#8-32, M8), engraved depth cap, through-hol
   const noBaseScrew = parseParamsFromURL('?baseplate=false&mountHole=true');
   assert.strictEqual(noBaseScrew.params.mountHoleEnabled, false);
 
+  // Legacy screw-hole URL fallbacks (tolerance mm -> %, holeDepthRatio -> screwDepth)
+  const legacyM6 = parseParamsFromURL('?mountHole=true&threadStandard=m6&tolerance=0.3&holeDepthRatio=1');
+  assert.strictEqual(legacyM6.params.mountHoleOffset, 5);
+  assert.strictEqual(legacyM6.params.mountHoleDepthRatio, 1.0);
+
+  const legacyDefaultDia = parseParamsFromURL('?mountHole=true&tolerance=0.2');
+  assert.strictEqual(legacyDefaultDia.params.mountHoleOffset, 3.15);
+
+  const legacyClampedHigh = parseParamsFromURL('?mountHole=true&threadStandard=m3&tolerance=5');
+  assert.strictEqual(legacyClampedHigh.params.mountHoleOffset, 25);
+
+  const legacyClampedLow = parseParamsFromURL('?mountHole=true&threadStandard=m3&tolerance=-5');
+  assert.strictEqual(legacyClampedLow.params.mountHoleOffset, -10);
+
+  const modernPrecedence = parseParamsFromURL(
+    '?mountHole=true&threadStandard=m6&tolerance=0.3&screwOffset=2.5&holeDepthRatio=1&screwDepth=0.75'
+  );
+  assert.strictEqual(modernPrecedence.params.mountHoleOffset, 2.5);
+  assert.strictEqual(modernPrecedence.params.mountHoleDepthRatio, 0.75);
+
   const customParsed = parseParamsFromURL(
     '?mountHole=true&threadStandard=custom&screwDia=8.5&screwPitch=1.25&screwPitchUnit=mm' +
     '&screwOffset=3.5&screwDepth=0.9&screwCount=3&screwSpacingMode=custom&screwSpacing=32'
