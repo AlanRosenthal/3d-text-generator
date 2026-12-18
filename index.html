@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3D Text STL Studio — daFont & Custom Font 3D Print Generator</title>
-  <meta name="description" content="Generate 3D printable STL files from text using fonts from daFont or custom TTF/OTF files directly in your browser.">
+  <title>3D Text STL Studio — daFont 3D Print Generator</title>
+  <meta name="description" content="Generate 3D printable STL files from text using fonts from daFont directly in your browser.">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23818cf8'/><stop offset='100%' stop-color='%23c084fc'/></linearGradient></defs><path d='M 50 10 L 82 80 L 66 80 L 58 62 L 42 62 L 34 80 L 18 80 Z M 50 26 L 44 50 L 56 50 Z' fill='url(%23g)'/></svg>">
 </head>
@@ -12,332 +12,560 @@
   <div class="app-container">
     <!-- Navigation Header -->
     <header class="app-header">
-      <div class="header-brand" id="brand-home-link" style="cursor: pointer;" title="Return to main page">
-        <span class="brand-icon" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;">
-          <svg viewBox="0 0 100 100" width="32" height="32"><defs><linearGradient id="aGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient><linearGradient id="aSide" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><path d="M 50 12 L 82 82 L 67 82 L 59 64 L 41 64 L 33 82 L 18 82 Z" fill="url(#aSide)" transform="translate(3, 3)" opacity="0.6"/><path d="M 50 10 L 82 80 L 66 80 L 58 62 L 42 62 L 34 80 L 18 80 Z M 50 26 L 44 50 L 56 50 Z" fill="url(#aGrad)"/></svg>
+      <div class="header-brand" id="brand-home-link" role="button" tabindex="0" title="Clear URL query parameters without discarding live edits" aria-label="3D Text STL Studio — Clear shared URL query parameters">
+        <span class="brand-icon">
+          <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><defs><linearGradient id="aGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient><linearGradient id="aSide" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><path d="M 50 12 L 82 82 L 67 82 L 59 64 L 41 64 L 33 82 L 18 82 Z" fill="url(#aSide)" transform="translate(3, 3)" opacity="0.6"/><path d="M 50 10 L 82 80 L 66 80 L 58 62 L 42 62 L 34 80 L 18 80 Z M 50 26 L 44 50 L 56 50 Z" fill="url(#aGrad)"/></svg>
         </span>
-        <div>
+        <div class="brand-copy">
           <h1 class="brand-title">3D Text STL Studio</h1>
-          <p class="brand-subtitle">Turn daFont & Custom Fonts into 3D Printable STL Files</p>
+          <p class="brand-subtitle">Turn daFont.com Fonts into 3D Printable STL Files</p>
         </div>
       </div>
+
       <div class="header-actions">
-        <span class="status-badge" id="app-status">Ready</span>
-        <button class="btn btn-ghost" id="btn-share-link" title="Copy Shareable Link">🔗 Share Link</button>
+        <div class="header-history-group" role="group" aria-label="Undo and Redo">
+          <button type="button" class="btn btn-ghost btn-icon-compact" id="btn-undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>
+            <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4L2 7l3 3"/><path d="M2 7h7.5a3.5 3.5 0 1 1 0 7H7"/></svg>
+            <span class="btn-label-desktop">Undo</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon-compact" id="btn-redo" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>
+            <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 4l3 3-3 3"/><path d="M14 7H6.5a3.5 3.5 0 1 0 0 7H9"/></svg>
+            <span class="btn-label-desktop">Redo</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-icon-compact" id="btn-theme-toggle" title="Toggle Dark / Light Theme" aria-label="Switch to light theme" aria-pressed="false">
+          <svg class="ui-icon theme-icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>
+          <span class="btn-label-desktop" id="theme-toggle-label">Light</span>
+        </button>
+
+        <span class="status-badge" id="app-status" role="status" aria-live="polite">Ready</span>
       </div>
     </header>
 
+    <!-- Mobile Section Switcher (<= 900px) -->
+    <div class="mobile-view-tabs" role="tablist" aria-label="Workspace View">
+      <button type="button" class="mobile-tab-btn active" id="btn-mobile-view-3d" role="tab" aria-selected="true">3D Preview</button>
+      <button type="button" class="mobile-tab-btn" id="btn-mobile-view-controls" role="tab" aria-selected="false">Controls</button>
+    </div>
+
     <!-- Main Studio Split View -->
-    <main class="studio-layout">
+    <main class="studio-layout mobile-view-3d" id="studio-layout">
       <!-- Viewport Panel (Left) -->
-      <section class="viewport-panel">
-        <div class="viewport-toolbar">
+      <section class="viewport-panel" aria-label="3D Preview">
+        <div class="viewport-toolbar" role="toolbar" aria-label="Viewport camera and display controls">
           <div class="toolbar-left">
-            <span class="viewport-hint">🖱️ Left-drag: Rotate | Right-drag: Pan | Scroll: Zoom</span>
+            <span class="viewport-hint viewport-hint-desktop">Left-drag: Rotate | Right-drag: Pan | Scroll: Zoom | F: Fit</span>
+            <span class="viewport-hint viewport-hint-touch">1-finger: Rotate | 2-finger: Pan &amp; Pinch Zoom</span>
           </div>
           <div class="toolbar-right">
-            <button class="tool-btn" id="tool-reset-cam" title="Reset Camera View">🎥 Reset View</button>
-            <button class="tool-btn" id="tool-toggle-grid" title="Toggle Grid Helper">🔲 Grid</button>
-            <button class="tool-btn" id="tool-toggle-shadow" title="Toggle Lighting Mode">☀️ Lighting</button>
+            <div class="toolbar-group" role="group" aria-label="Camera views">
+              <button type="button" class="tool-btn" id="tool-cam-front" title="Front View (+Z)">Front</button>
+              <button type="button" class="tool-btn" id="tool-cam-back" title="Back / Underside View (-Z)">Back</button>
+              <button type="button" class="tool-btn" id="tool-cam-top" title="Top Edge View (+Y)">Top</button>
+              <button type="button" class="tool-btn" id="tool-cam-side" title="Side Profile View (+X)">Side</button>
+              <button type="button" class="tool-btn" id="tool-reset-cam" title="Isometric 3/4 View">Iso</button>
+              <button type="button" class="tool-btn" id="tool-cam-fit" title="Fit Model to View (F)">Fit (F)</button>
+            </div>
+            <div class="toolbar-group" role="group" aria-label="Display options">
+              <button type="button" class="tool-btn active" id="tool-toggle-ruler" title="Toggle 3D Dimension Ruler" aria-pressed="true">Ruler</button>
+              <button type="button" class="tool-btn" id="tool-toggle-xray" title="X-Ray Baseplate (Inspect Internal Pockets)" aria-pressed="false">X-Ray</button>
+              <button type="button" class="tool-btn" id="tool-toggle-wireframe" title="Toggle Mesh Wireframe" aria-pressed="false">Wireframe</button>
+              <button type="button" class="tool-btn active" id="tool-toggle-shadow" title="Toggle Studio Lighting" aria-pressed="true">Lighting</button>
+            </div>
           </div>
         </div>
 
         <div class="viewport-container" id="3d-viewport-container">
-          <canvas id="webgl-canvas"></canvas>
-          <div class="viewport-loader" id="viewport-loader" style="display: none;">
-            <div class="loader-spinner"></div>
-            <span id="loader-msg">Loading Font & Rendering 3D Mesh...</span>
+          <canvas id="webgl-canvas" tabindex="0" aria-label="3D preview canvas"></canvas>
+
+          <!-- Camera Orientation HUD Badge -->
+          <div class="viewport-hud-top-left">
+            <span class="orientation-hud-badge" id="viewport-orientation-badge" aria-label="Camera orientation">Front (+Z)</span>
+          </div>
+
+          <!-- Empty State Fallback CTA when parsedFont === null -->
+          <div class="viewport-empty-state" id="viewport-empty-state" hidden>
+            <div class="empty-state-card">
+              <h2>No Font Loaded</h2>
+              <p id="empty-state-msg">Import a daFont URL to render your 3D text.</p>
+              <div class="empty-state-actions">
+                <button type="button" class="btn btn-secondary" id="btn-empty-retry">Retry daFont</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toast Notification -->
+          <div class="viewport-toast" id="viewport-toast" role="status" aria-live="polite" hidden></div>
+
+          <!-- Loader Overlay with Cancel Button -->
+          <div class="viewport-loader" id="viewport-loader" aria-busy="true" hidden>
+            <div class="loader-spinner" aria-hidden="true"></div>
+            <span id="loader-msg">Loading Font &amp; Rendering 3D Mesh...</span>
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-cancel-font-load">Cancel</button>
           </div>
         </div>
 
         <!-- 3D Mesh Dimensions Stats Bar -->
         <div class="mesh-stats-bar">
           <div class="stat-item">
-            <span class="stat-label">Bounding Box:</span>
-            <span class="stat-val" id="stat-dim">0 x 0 x 0 mm</span>
+            <span class="stat-label">Size:</span>
+            <span class="stat-val" id="stat-dim">W 0.0 × H 0.0 × D 0.0 mm</span>
+          </div>
+          <div class="stat-item" id="stat-mirror-item" hidden>
+            <span class="stat-val stat-pill stat-pill-warn" id="stat-mirror-badge">Mirrored</span>
           </div>
           <div class="stat-item">
             <span class="stat-label">Triangles:</span>
             <span class="stat-val" id="stat-tris">0</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Print Format:</span>
-            <span class="stat-val highlight">Binary STL (.stl)</span>
+            <span class="stat-label">Export:</span>
+            <span class="stat-val highlight" id="stat-format">Binary STL (.stl)</span>
           </div>
         </div>
       </section>
 
       <!-- Controls Sidebar (Right) -->
-      <aside class="controls-panel">
+      <aside class="controls-panel" aria-label="Model Configuration Controls">
         <div class="controls-scroll-area">
-          
-          <!-- Card 1: daFont Importer -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
+
+          <!-- Card 1: Font Source -->
+          <details class="studio-card" id="card-1" open>
+            <summary class="card-header">
+              <div class="card-header-title">
                 <span class="card-num">1</span>
-                <h3>daFont.com Font</h3>
+                <h2>Font</h2>
+                <span class="card-summary-chip" id="summary-card-1">Agile Sloth</span>
               </div>
-              <button class="btn btn-ghost" id="btn-reset-card-1" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
-            </div>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-1" aria-label="Reset font">Reset</button>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
             <div class="card-body">
               <div class="field-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <label for="dafont-url-input" style="margin-bottom: 0;">daFont URL Link</label>
-                  <a href="https://www.dafont.com" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: var(--accent-color, #818cf8); text-decoration: none; font-weight: 500;" title="Browse daFont.com in new tab">🌐 Browse daFont.com ↗</a>
+                <div class="field-label-row">
+                  <label for="dafont-url-input">daFont URL Link</label>
+                  <a href="https://www.dafont.com" target="_blank" rel="noopener noreferrer" class="field-external-link" title="Browse daFont.com in new tab">
+                    <span>Browse daFont</span>
+                    <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3H3v10h10v-3"/><path d="M9 3h4v4"/><path d="M13 3L7 9"/></svg>
+                  </a>
                 </div>
                 <div class="url-import-row">
                   <input type="url" id="dafont-url-input" class="studio-input" value="https://www.dafont.com/agile-sloth.font" placeholder="Paste daFont link (e.g. https://www.dafont.com/agile-sloth.font)..." />
-                  <button class="btn btn-secondary" id="btn-import-url">Import</button>
+                  <button type="button" class="btn btn-secondary" id="btn-import-url">Import</button>
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
-          <!-- Card 2: Custom Text & Fill Style -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
+          <!-- Card 2: Measurement Units -->
+          <details class="studio-card" id="card-2" open>
+            <summary class="card-header">
+              <div class="card-header-title">
                 <span class="card-num">2</span>
-                <h3>Text & Fill Style</h3>
+                <h2>Units</h2>
+                <span class="card-summary-chip" id="summary-card-2">Millimeters</span>
               </div>
-              <button class="btn btn-ghost" id="btn-reset-card-2" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
-            </div>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-2" aria-label="Reset measurement units">Reset</button>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
             <div class="card-body">
               <div class="field-group">
-                <label for="input-custom-text">3D Text</label>
-                <input type="text" id="input-custom-text" class="studio-input text-large" value="Your Text Here" placeholder="Type text..." />
+                <span class="field-label" id="label-measurement-units">Measurement Units</span>
+                <div class="segmented-control" role="group" aria-labelledby="label-measurement-units">
+                  <button type="button" class="seg-btn unit-seg-btn active" data-unit="mm" aria-pressed="true">Millimeters (mm)</button>
+                  <button type="button" class="seg-btn unit-seg-btn" data-unit="in" aria-pressed="false">Inches (in)</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Card 3: Text & Style -->
+          <details class="studio-card" id="card-3" open>
+            <summary class="card-header">
+              <div class="card-header-title">
+                <span class="card-num">3</span>
+                <h2>Text &amp; Style</h2>
+                <span class="card-summary-chip" id="summary-card-3">Embossed</span>
+              </div>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-3" aria-label="Reset text and style">Reset</button>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
+            <div class="card-body">
+              <div class="field-group">
+                <label for="input-custom-text">3D Text (Multi-Line Supported)</label>
+                <textarea id="input-custom-text" class="studio-input studio-textarea text-large" rows="2" placeholder="Type text (press Enter for new line)...">Your Text Here</textarea>
+              </div>
+
+              <div id="multiline-text-controls" class="conditional-stack" hidden>
+                <div class="field-group">
+                  <span class="field-label" id="label-text-align">Text Align</span>
+                  <div class="segmented-control" role="group" aria-labelledby="label-text-align">
+                    <button type="button" class="seg-btn align-seg-btn" data-align="left" aria-pressed="false">Left</button>
+                    <button type="button" class="seg-btn align-seg-btn active" data-align="center" aria-pressed="true">Center</button>
+                    <button type="button" class="seg-btn align-seg-btn" data-align="right" aria-pressed="false">Right</button>
+                  </div>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-line-spacing">Line Spacing</label>
+                    <button type="button" class="badge" id="val-line-spacing">1.20x</button>
+                  </div>
+                  <input type="range" id="range-line-spacing" class="studio-slider" min="0.8" max="2.5" step="0.01" value="1.2" />
+                </div>
               </div>
 
               <div class="field-group">
-                <label>Text Style</label>
-                <div class="segmented-control">
-                  <button type="button" class="seg-btn active" data-mode="embossed">Embossed (Raised)</button>
-                  <button type="button" class="seg-btn" data-mode="engraved">Engraved (Carved)</button>
+                <span class="field-label" id="label-text-style">Text Mode</span>
+                <div class="segmented-control" role="group" aria-labelledby="label-text-style">
+                  <button type="button" class="seg-btn active" data-mode="embossed" aria-pressed="true">Embossed (Raised)</button>
+                  <button type="button" class="seg-btn" data-mode="engraved" aria-pressed="false">Engraved (Carved)</button>
                 </div>
+                <div class="inline-hint" id="engraved-notice" role="status" hidden>Engraved locks the baseplate on, caps carve depth at 70% of base thickness, and disables top text fillet.</div>
               </div>
 
-              <!-- Letter Spacing Slider -->
-              <div class="slider-group" style="margin-top: 10px;">
-                <div class="slider-header">
-                  <span>Letter Spacing</span>
-                  <span class="badge" id="val-letter-spacing">0.0 mm</span>
-                </div>
-                <input type="range" id="range-letter-spacing" class="studio-slider" min="-5.0" max="15.0" step="0.5" value="0.0" />
-              </div>
-
-              <!-- Text Thickness Offset Slider -->
-              <div class="slider-group" style="margin-top: 8px;">
-                <div class="slider-header">
-                  <span>Text Thickness</span>
-                  <span class="badge" id="val-text-thickness">0.0 mm</span>
-                </div>
-                <input type="range" id="range-text-thickness" class="studio-slider" min="-1.0" max="3.0" step="0.1" value="0.0" />
-              </div>
-
-              <!-- Text Frame Enclosure -->
-              <div class="field-group" style="margin-top: 10px;">
-                <label>Text Frame Enclosure</label>
+              <div class="field-group">
+                <label for="select-text-frame">Text Frame Enclosure</label>
                 <select id="select-text-frame" class="studio-select">
                   <option value="none">None (No Frame)</option>
                   <option value="rectangle">Rectangle Frame</option>
-                  <option value="circle">Circle / Ellipse Frame</option>
+                  <option value="circle">Circle Frame</option>
                 </select>
               </div>
 
-              <!-- Text Frame Settings (Conditional) -->
-              <div id="frame-controls-body" style="display: none; flex-direction: column; gap: 8px; margin-top: 8px;">
+              <div id="frame-controls-body" class="conditional-stack" hidden>
                 <div class="slider-group">
                   <div class="slider-header">
-                    <span>Frame Thickness</span>
-                    <span class="badge" id="val-frame-thick">2.0 mm</span>
+                    <label for="range-frame-thick">Frame Thickness</label>
+                    <button type="button" class="badge" id="val-frame-thick">2.0 mm</button>
                   </div>
                   <input type="range" id="range-frame-thick" class="studio-slider" min="0.5" max="8.0" step="0.5" value="2.0" />
                 </div>
                 <div class="slider-group">
                   <div class="slider-header">
-                    <span>Frame Padding</span>
-                    <span class="badge" id="val-frame-pad">3.0 mm</span>
+                    <label for="range-frame-pad">Frame Padding</label>
+                    <button type="button" class="badge" id="val-frame-pad">3.0 mm</button>
                   </div>
                   <input type="range" id="range-frame-pad" class="studio-slider" min="1.0" max="15.0" step="0.5" value="3.0" />
                 </div>
               </div>
 
-              <div class="field-row-toggle" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                <label for="check-mirror-text" style="font-size: 12px; color: var(--text-muted);">Mirror Text (Face-Down 3D Print)</label>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="check-mirror-text" />
-                  <span class="toggle-slider"></span>
-                </label>
+              <div class="field-row-toggle">
+                <label class="toggle-label" for="check-mirror-text">Mirror Text (Face-Down 3D Print)</label>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="check-mirror-text" class="toggle-input" role="switch" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                </span>
               </div>
             </div>
-          </div>
+          </details>
 
-          <!-- Card 3: Dimensions -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
-                <span class="card-num">3</span>
-                <h3>Dimensions & Scale</h3>
+          <!-- Card 4: Dimensions & Scale -->
+          <details class="studio-card" id="card-4" open>
+            <summary class="card-header">
+              <div class="card-header-title">
+                <span class="card-num">4</span>
+                <h2>Dimensions &amp; Scale</h2>
+                <span class="card-summary-chip" id="summary-card-4">5.0 × 25.0 mm</span>
               </div>
-              <button class="btn btn-ghost" id="btn-reset-card-3" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
-            </div>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-4" aria-label="Reset dimensions and scale">Reset</button>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
             <div class="card-body">
               <div class="slider-group">
                 <div class="slider-header">
-                  <span>Extrusion Depth</span>
-                  <span class="badge" id="val-extrude-depth">5.0 mm</span>
+                  <label for="range-extrude-depth">Extrusion Depth</label>
+                  <button type="button" class="badge" id="val-extrude-depth">5.0 mm</button>
                 </div>
-                <input type="range" id="range-extrude-depth" class="studio-slider" min="1" max="30" step="0.5" value="5" />
+                <input type="range" id="range-extrude-depth" class="studio-slider" min="1" max="50" step="0.5" value="5" />
+                <div class="inline-warning" id="recess-cap-notice" role="alert" hidden></div>
               </div>
 
               <div class="slider-group">
                 <div class="slider-header">
-                  <span>Font Height</span>
-                  <span class="badge" id="val-font-size">25 mm</span>
+                  <label for="range-font-size">Font Height</label>
+                  <button type="button" class="badge" id="val-font-size">25.0 mm</button>
                 </div>
-                <input type="range" id="range-font-size" class="studio-slider" min="5" max="100" step="1" value="25" />
+                <input type="range" id="range-font-size" class="studio-slider" min="5" max="200" step="1" value="25" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="range-text-stretch-y">Y-Axis Stretch</label>
+                  <button type="button" class="badge" id="val-text-stretch-y">100%</button>
+                </div>
+                <input type="range" id="range-text-stretch-y" class="studio-slider" min="50" max="250" step="5" value="100" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="range-letter-spacing">Letter Spacing</label>
+                  <button type="button" class="badge" id="val-letter-spacing">0.0 mm</button>
+                </div>
+                <input type="range" id="range-letter-spacing" class="studio-slider" min="-5.0" max="15.0" step="0.5" value="0.0" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="range-text-thickness">Stroke Boldness / Offset</label>
+                  <button type="button" class="badge" id="val-text-thickness">0.0 mm</button>
+                </div>
+                <input type="range" id="range-text-thickness" class="studio-slider" min="-1.0" max="3.0" step="0.02" value="0.0" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="range-text-bevel">Z Taper / Draft Angle</label>
+                  <button type="button" class="badge" id="val-text-bevel">0.0°</button>
+                </div>
+                <input type="range" id="range-text-bevel" class="studio-slider" min="-15" max="30" step="0.5" value="0" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="range-text-fillet">Top Fillet Radius</label>
+                  <button type="button" class="badge" id="val-text-fillet">0.0 mm</button>
+                </div>
+                <input type="range" id="range-text-fillet" class="studio-slider" min="0" max="5" step="0.2" value="0" />
+                <span class="inline-hint" id="fillet-disabled-hint" hidden>Disabled in Engraved (Carved) mode.</span>
               </div>
             </div>
-          </div>
+          </details>
 
-          <!-- Card 4: Baseplate -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
-                <span class="card-num">4</span>
-                <h3>Baseplate</h3>
-              </div>
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <button class="btn btn-ghost" id="btn-reset-card-4" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="check-baseplate" checked />
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-            </div>
-            <div class="card-body" id="baseplate-controls-body">
-              <div class="field-group">
-                <label for="select-baseplate-profile">Corner Profile</label>
-                <select id="select-baseplate-profile" class="studio-select">
-                  <option value="fillet" selected>Fillet / Round</option>
-                  <option value="chamfer">Chamfer</option>
-                  <option value="square">Square</option>
-                </select>
-              </div>
-
-              <div class="slider-group">
-                <div class="slider-header">
-                  <span>Base Thickness</span>
-                  <span class="badge" id="val-base-thick">2.0 mm</span>
-                </div>
-                <input type="range" id="range-base-thick" class="studio-slider" min="0.5" max="15" step="0.5" value="2" />
-              </div>
-
-              <div class="slider-group">
-                <div class="slider-header">
-                  <span>Base Padding</span>
-                  <span class="badge" id="val-base-pad">4.0 mm</span>
-                </div>
-                <input type="range" id="range-base-pad" class="studio-slider" min="1" max="20" step="0.5" value="4" />
-              </div>
-
-              <div class="slider-group">
-                <div class="slider-header">
-                  <span>Corner Radius / Cut</span>
-                  <span class="badge" id="val-base-radius">4.0 mm</span>
-                </div>
-                <input type="range" id="range-base-radius" class="studio-slider" min="0" max="15" step="0.5" value="4" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Card 5: Tapped Screw Mount Hole (Back Side) -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
+          <!-- Card 5: Baseplate -->
+          <details class="studio-card" id="card-5" open>
+            <summary class="card-header">
+              <div class="card-header-title">
                 <span class="card-num">5</span>
-                <h3>Tapped Screw Hole</h3>
+                <h2>Baseplate</h2>
+                <span class="card-summary-chip" id="summary-card-5">2.0 mm Fillet</span>
               </div>
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <button class="btn btn-ghost" id="btn-reset-card-5" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="check-mounthole" />
-                  <span class="toggle-slider"></span>
-                </label>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-5" aria-label="Reset baseplate settings">Reset</button>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="check-baseplate" class="toggle-input" role="switch" aria-label="Enable Baseplate" checked />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                </span>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
+            <div class="card-body">
+              <div class="inline-hint" id="baseplate-locked-notice" role="status" hidden>Baseplate is locked on in Engraved (Carved) mode.</div>
+              <div id="baseplate-controls-body" class="conditional-stack">
+                <div class="field-group">
+                  <label for="select-baseplate-profile">Corner Profile</label>
+                  <select id="select-baseplate-profile" class="studio-select">
+                    <option value="fillet" selected>Fillet / Round</option>
+                    <option value="chamfer">Chamfer</option>
+                    <option value="square">Square</option>
+                  </select>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-base-thick">Base Thickness</label>
+                    <button type="button" class="badge" id="val-base-thick">2.0 mm</button>
+                  </div>
+                  <input type="range" id="range-base-thick" class="studio-slider" min="0.5" max="25" step="0.5" value="2" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-base-pad">Base Padding</label>
+                    <button type="button" class="badge" id="val-base-pad">4.0 mm</button>
+                  </div>
+                  <input type="range" id="range-base-pad" class="studio-slider" min="1" max="30" step="0.5" value="4" />
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-base-radius">Corner Radius / Cut</label>
+                    <button type="button" class="badge" id="val-base-radius">4.0 mm</button>
+                  </div>
+                  <input type="range" id="range-base-radius" class="studio-slider" min="0" max="40" step="0.5" value="4" />
+                  <span class="inline-hint" id="base-radius-disabled-hint" hidden>Ignored when Corner Profile is Square.</span>
+                </div>
               </div>
             </div>
-            <div class="card-body" id="mounthole-controls-body" style="display: none;">
-              <!-- Standard Thread Option -->
-              <div class="field-group">
-                <label for="select-thread-standard">Thread Standard Option</label>
-                <select id="select-thread-standard" class="studio-select">
-                  <option value="1/4-20">1/4"-20 UNC (Camera/Tripod Mount)</option>
-                  <option value="m6">M6 x 1.0 Metric</option>
-                  <option value="m5">M5 x 0.8 Metric</option>
-                  <option value="m4">M4 x 0.7 Metric</option>
-                  <option value="m3">M3 x 0.5 Metric</option>
-                  <option value="10-24">#10-24 UNC Machine Screw</option>
-                  <option value="custom">Custom Diameter</option>
-                </select>
-              </div>
+          </details>
 
-              <!-- Tolerance Compensation -->
-              <div class="slider-group">
-                <div class="slider-header">
-                  <span>Tolerance Compensation</span>
-                  <span class="badge" id="val-mounthole-offset">+0.00 mm</span>
-                </div>
-                <input type="range" id="range-mounthole-offset" class="studio-slider" min="-0.50" max="0.50" step="0.05" value="0" />
-              </div>
-
-              <!-- Hole Depth Ratio -->
-              <div class="slider-group">
-                <div class="slider-header">
-                  <span>Hole Depth Ratio</span>
-                  <span class="badge" id="val-mounthole-depth-ratio">90% (Blind Hole)</span>
-                </div>
-                <input type="range" id="range-mounthole-depth-ratio" class="studio-slider" min="0.30" max="1.00" step="0.05" value="0.90" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Card 6: Colors & Rendering -->
-          <div class="studio-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="card-header-title" style="display: flex; align-items: center; gap: 10px;">
+          <!-- Card 6: Screw Holes (Back Side) -->
+          <details class="studio-card" id="card-6" open>
+            <summary class="card-header">
+              <div class="card-header-title">
                 <span class="card-num">6</span>
-                <h3>Colors & Preview</h3>
+                <h2>Screw Holes (Back)</h2>
+                <span class="card-summary-chip" id="summary-card-6">Off</span>
               </div>
-              <button class="btn btn-ghost" id="btn-reset-card-6" style="padding: 2px 10px; font-size: 11px; font-weight: 600; height: 26px; color: var(--accent-color, #818cf8);">Reset</button>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-6" aria-label="Reset screw hole settings">Reset</button>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="check-mounthole" class="toggle-input" role="switch" aria-label="Enable Screw Holes" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                </span>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
+            <div class="card-body">
+              <div id="mounthole-controls-body" class="conditional-stack" hidden>
+                <div class="field-group">
+                  <label for="select-thread-standard">Thread Standard Preset</label>
+                  <select id="select-thread-standard" class="studio-select">
+                    <option value="1/4-20" selected>1/4"-20 UNC (Camera / Tripod)</option>
+                    <option value="10-24">#10-24 UNC Machine Screw</option>
+                    <option value="8-32">#8-32 UNC Machine Screw</option>
+                    <option value="m3">M3 × 0.5 mm Metric</option>
+                    <option value="m4">M4 × 0.7 mm Metric</option>
+                    <option value="m5">M5 × 0.8 mm Metric</option>
+                    <option value="m6">M6 × 1.0 mm Metric</option>
+                    <option value="m8">M8 × 1.25 mm Metric</option>
+                    <option value="broom-3/4-5">3/4"-5 TPI Broom Handle</option>
+                    <option value="custom">Custom Diameter &amp; TPI / Pitch</option>
+                  </select>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-screw-dia">Screw Major Diameter</label>
+                    <button type="button" class="badge" id="val-screw-dia">6.4 mm</button>
+                  </div>
+                  <input type="range" id="range-screw-dia" class="studio-slider" min="1.5" max="25.0" step="0.05" value="6.35" />
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label" id="label-pitch-mode">Thread Specification Mode</span>
+                  <div class="segmented-control" role="group" aria-labelledby="label-pitch-mode">
+                    <button type="button" class="seg-btn pitch-mode-seg-btn active" data-pitch-mode="tpi" aria-pressed="true">TPI (Threads / in)</button>
+                    <button type="button" class="seg-btn pitch-mode-seg-btn" data-pitch-mode="mm" aria-pressed="false">Pitch (mm)</button>
+                  </div>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-screw-pitch" id="label-screw-pitch">Threads Per Inch (TPI)</label>
+                    <button type="button" class="badge" id="val-screw-pitch">20 TPI</button>
+                  </div>
+                  <input type="range" id="range-screw-pitch" class="studio-slider" min="3" max="80" step="0.5" value="20" />
+                  <span class="inline-hint" id="screw-pitch-equiv">= 1.27 mm pitch</span>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-screw-offset">Fit Tolerance</label>
+                    <button type="button" class="badge" id="val-screw-offset">+3.0%</button>
+                  </div>
+                  <input type="range" id="range-screw-offset" class="studio-slider" min="-5" max="15" step="0.5" value="3" />
+                  <span class="inline-hint" id="screw-offset-equiv">= +0.19 mm diameter clearance</span>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-screw-depth-ratio">Hole Depth</label>
+                    <button type="button" class="badge" id="val-screw-depth-ratio">80%</button>
+                  </div>
+                  <input type="range" id="range-screw-depth-ratio" class="studio-slider" min="25" max="100" step="5" value="80" />
+                  <span class="inline-hint" id="screw-depth-hint">1.6 mm blind pocket (solid front)</span>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="range-screw-count">Number of Screw Holes</label>
+                    <button type="button" class="badge" id="val-screw-count">1</button>
+                  </div>
+                  <input type="range" id="range-screw-count" class="studio-slider" min="1" max="6" step="1" value="1" />
+                </div>
+
+                <div id="screw-spacing-controls" class="conditional-stack" hidden>
+                  <div class="field-group">
+                    <span class="field-label" id="label-spacing-mode">Hole Spacing Mode</span>
+                    <div class="segmented-control" role="group" aria-labelledby="label-spacing-mode">
+                      <button type="button" class="seg-btn spacing-mode-seg-btn active" data-spacing-mode="auto" aria-pressed="true">Auto Spread</button>
+                      <button type="button" class="seg-btn spacing-mode-seg-btn" data-spacing-mode="custom" aria-pressed="false">Custom Spacing</button>
+                    </div>
+                  </div>
+
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <label for="range-screw-spacing">Hole Spacing (Center-to-Center)</label>
+                      <button type="button" class="badge" id="val-screw-spacing">40.0 mm</button>
+                    </div>
+                    <input type="range" id="range-screw-spacing" class="studio-slider" min="8" max="200" step="1" value="40" />
+                    <span class="inline-hint" id="screw-spacing-hint">Auto-distributed across baseplate width</span>
+                  </div>
+                </div>
+
+                <div class="inline-warning" id="mounthole-warning" role="alert" hidden></div>
+                <button type="button" class="btn btn-secondary btn-full" id="btn-screw-view-back">View Back (-Z)</button>
+              </div>
             </div>
+          </details>
+
+          <!-- Card 7: Colors & Preview -->
+          <details class="studio-card" id="card-7" open>
+            <summary class="card-header">
+              <div class="card-header-title">
+                <span class="card-num">7</span>
+                <h2>Colors &amp; Preview</h2>
+                <span class="card-summary-chip" id="summary-card-7">Default</span>
+              </div>
+              <div class="card-header-actions">
+                <button type="button" class="btn btn-ghost btn-reset" id="btn-reset-card-7" aria-label="Reset colors">Reset</button>
+                <span class="card-chevron" aria-hidden="true">
+                  <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+                </span>
+              </div>
+            </summary>
             <div class="card-body">
               <div class="color-picker-row">
                 <div class="color-item">
                   <label for="color-text">Text Color</label>
                   <input type="color" id="color-text" class="studio-color" value="#818cf8" />
                 </div>
-                <div class="color-item">
+                <div class="color-item" id="color-base-item">
                   <label for="color-base">Baseplate Color</label>
                   <input type="color" id="color-base" class="studio-color" value="#475569" />
                 </div>
-                <div class="color-item" id="color-thread-item">
-                  <label for="color-thread">Thread Color</label>
-                  <input type="color" id="color-thread" class="studio-color" value="#f59e0b" />
-                </div>
               </div>
             </div>
-          </div>
+          </details>
 
         </div>
 
         <!-- Export Action Footer -->
         <div class="controls-footer">
-          <div class="footer-btn-row" style="display: flex; gap: 10px;">
-            <button class="btn btn-secondary" id="btn-share-link-footer" style="flex: 1;" title="Copy Shareable Link">🔗 Share Link</button>
-            <button class="btn btn-export" id="btn-export-stl" style="flex: 2;">
-              <span>💾 Download .STL</span>
+          <div class="footer-btn-row">
+            <button type="button" class="btn btn-export" id="btn-export-stl">
+              <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2.5v8"/><path d="M5 7.5l3 3 3-3"/><path d="M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5"/></svg>
+              <span id="btn-export-label">Download .STL</span>
             </button>
+          </div>
+          <div class="footer-btn-row footer-secondary-row">
+            <button type="button" class="btn btn-secondary btn-footer-action" id="btn-share-link" title="Copy Shareable Link">
+              <svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2.3l2-2a3 3 0 0 0-4.2-4.2L7.3 4.8"/><path d="M9.5 6.5a3 3 0 0 0-4.2-.3l-2 2a3 3 0 0 0 4.2 4.2l1.2-1.2"/></svg>
+              <span>Share Link</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-reset-all" id="btn-reset-all" title="Reset all settings to defaults">Reset All</button>
           </div>
         </div>
       </aside>
